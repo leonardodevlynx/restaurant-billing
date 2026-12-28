@@ -4,7 +4,7 @@ API REST para gestionar mesas, pedidos y comprobantes de pago (boletas y factura
 restaurante en Perú. El frontend está en
 [restaurant-frontend](https://github.com/leonardodevlynx/restaurant-frontend).
 
-**Stack:** Java 21, Spring Boot 3.5, PostgreSQL 15, Flyway, MapStruct, JUnit 5, Mockito,
+**Stack:** Java 21, Spring Boot 3.5, Spring Security (JWT), PostgreSQL 15, Flyway, MapStruct, JUnit 5, Mockito,
 Testcontainers, Docker y GitHub Actions.
 
 > **Estado:** los comprobantes se numeran y se guardan como `PENDIENTE_ENVIO`. El envío
@@ -42,6 +42,23 @@ infrastructure  Controllers, manejo de errores, persistencia y clientes HTTP
 - `FACTURADO` solo se alcanza al emitir un comprobante.
 - La factura exige RUC y razón social; en la boleta el DNI es opcional.
 
+## Seguridad
+
+`POST /auth/login` devuelve un JWT firmado (HS256) que dura 8 horas y se envía en
+`Authorization: Bearer <token>`. Solo el login, `/actuator/health` y Swagger son públicos.
+
+| Acción                                         | MOZO | CAJERO |
+| ---------------------------------------------- | :--: | :----: |
+| Consultar mesas, productos y pedidos           |  Sí  |   Sí   |
+| Crear, modificar, avanzar o cancelar pedidos   |  Sí  |   No   |
+| Reservar o liberar mesas                       |  Sí  |   No   |
+| Emitir comprobantes y consultar DNI/RUC        |  No  |   Sí   |
+| Crear mesas y administrar productos            |  No  |   Sí   |
+
+El perfil `dev` (por defecto en local y en Docker Compose) crea dos usuarios de prueba:
+`mozo` / `mozo-demo` y `cajero` / `cajero-demo`. La imagen Docker usa por defecto el perfil
+`prod`, que no los crea y no arranca sin `JWT_SECRET`.
+
 ## Cómo ejecutarlo
 
 Todo en contenedores (solo requiere Docker):
@@ -65,12 +82,15 @@ docker compose up -d
 
 | Variable        | Uso                                                                               |
 | --------------- | --------------------------------------------------------------------------------- |
+| `JWT_SECRET`    | Clave para firmar los tokens, de 32 caracteres o más. Obligatoria en `prod`; en `dev`, si falta, se genera una temporal y las sesiones se pierden al reiniciar. |
+| `SEGURIDAD_USUARIOS_INICIALES_0_USERNAME`, `_PASSWORD`, `_NOMBRE`, `_ROL` | Usuario que se crea al arrancar si no existe. Para más usuarios, `_1_`, `_2_`... |
 | `APIINTI_TOKEN` | Token de [ApiInti](https://app.apiinti.dev) para consultar DNI y RUC. Es opcional: sin él, esas consultas responden 503 y el resto funciona. |
 
 ## Endpoints
 
 | Método | Ruta                                  | Descripción                          |
 | ------ | ------------------------------------- | ------------------------------------ |
+| POST   | `/auth/login`                         | Iniciar sesión                       |
 | GET    | `/mesas`, `/mesas/{id}`, `/mesas/disponibles` | Consultar mesas              |
 | POST   | `/mesas`                              | Crear mesa                           |
 | PATCH  | `/mesas/{id}/estado?estado=RESERVADA` | Reservar o liberar una mesa          |
@@ -108,5 +128,5 @@ Los errores de negocio responden con un código estable:
 
 Requiere Docker en ejecución: los tests de integración levantan un PostgreSQL desechable con
 Testcontainers, sin tocar la base de datos de desarrollo. La suite cubre los servicios
-(Mockito), los controllers (`@WebMvcTest`), el cliente de ApiInti (servidor HTTP simulado) y el
+(Mockito), los permisos de cada rol, los controllers (`@WebMvcTest`), el cliente de ApiInti (servidor HTTP simulado) y el
 flujo completo de pedido a comprobante.

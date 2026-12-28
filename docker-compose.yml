@@ -1,6 +1,7 @@
 # docker-compose.yml
 # Levanta PostgreSQL 15 para desarrollo local.
-# Comando: docker compose up -d
+# Solo la BD (desarrollo desde el IDE): docker compose up -d
+# BD + backend en contenedores:         docker compose --profile app up -d --build
 # Detener:  docker compose down
 # Limpiar datos: docker compose down -v  ⚠️ borra la BD
 
@@ -27,6 +28,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  app:
+    build: .
+    profiles: ["app"]                  # Opcional: no compite por el 8080 cuando usas el IDE
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/restaurant_db
+      SPRING_DATASOURCE_USERNAME: restaurant_user
+      SPRING_DATASOURCE_PASSWORD: restaurant_pass
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: INFO
+      APIINTI_TOKEN: ${APIINTI_TOKEN:-} # Se toma del entorno de tu máquina, nunca de este archivo
+    ports:
+      - "8080:8080"
 
 volumes:
   postgres_data:

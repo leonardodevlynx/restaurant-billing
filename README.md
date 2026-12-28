@@ -41,22 +41,37 @@ infrastructure  Controllers, manejo de errores, persistencia y clientes HTTP
 - El estado de una mesa con pedido activo no se puede cambiar a mano.
 - `FACTURADO` solo se alcanza al emitir un comprobante.
 - La factura exige RUC y razón social; en la boleta el DNI es opcional.
+- Un producto agotado se ve en la carta, pero no se puede pedir.
+- Productos y mesas se retiran, no se borran: los pedidos anteriores los conservan.
+- El IGV se programa con fecha de inicio. Cada comprobante guarda la tasa con la que se emitió.
+- Los cambios de administración, las cancelaciones y los comprobantes quedan en un registro de auditoría.
 
 ## Seguridad
 
 `POST /auth/login` devuelve un JWT firmado (HS256) que dura 8 horas y se envía en
 `Authorization: Bearer <token>`. Solo el login, `/actuator/health` y Swagger son públicos.
 
-| Acción                                         | MOZO | CAJERO |
-| ---------------------------------------------- | :--: | :----: |
-| Consultar mesas, productos y pedidos           |  Sí  |   Sí   |
-| Crear, modificar, avanzar o cancelar pedidos   |  Sí  |   No   |
-| Reservar o liberar mesas                       |  Sí  |   No   |
-| Emitir comprobantes y consultar DNI/RUC        |  No  |   Sí   |
-| Crear mesas y administrar productos            |  No  |   Sí   |
+| Acción                                         | MOZO | CAJERO | ADMIN |
+| ---------------------------------------------- | :--: | :----: | :---: |
+| Consultar mesas, productos y pedidos           |  Sí  |   Sí   |  Sí   |
+| Crear, modificar, avanzar o cancelar pedidos   |  Sí  |   No   |  Sí   |
+| Reservar o liberar mesas                       |  Sí  |   No   |  Sí   |
+| Emitir comprobantes y consultar DNI/RUC        |  No  |   Sí   |  Sí   |
+| Administrar carta, mesas, usuarios, datos e IGV |  No  |   No   |  Sí   |
+| Consultar la auditoría                         |  No  |   No   |  Sí   |
 
-El perfil `dev` (por defecto en local y en Docker Compose) crea dos usuarios de prueba:
-`mozo` / `mozo-demo` y `cajero` / `cajero-demo`. La imagen Docker usa por defecto el perfil
+Tras 5 contraseñas incorrectas seguidas, ese usuario espera 5 minutos (`429`). Al desactivar a
+alguien o cambiar su rol, su sesión abierta deja de servir en la siguiente petición.
+
+El perfil `dev` (por defecto en local y en Docker Compose) crea tres usuarios de prueba:
+
+| Usuario  | Contraseña    |
+| -------- | ------------- |
+| `admin`  | `admin-demo`  |
+| `mozo`   | `mozo-demo`   |
+| `cajero` | `cajero-demo` |
+
+La imagen Docker usa por defecto el perfil
 `prod`, que no los crea y no arranca sin `JWT_SECRET`.
 
 ## Cómo ejecutarlo
@@ -92,12 +107,20 @@ docker compose up -d
 | ------ | ------------------------------------- | ------------------------------------ |
 | POST   | `/auth/login`                         | Iniciar sesión                       |
 | GET    | `/mesas`, `/mesas/{id}`, `/mesas/disponibles` | Consultar mesas              |
+| GET    | `/mesas/todas`                        | Mesas, incluidas las retiradas       |
 | POST   | `/mesas`                              | Crear mesa                           |
+| PUT    | `/mesas/{id}`                         | Cambiar número, capacidad y zona     |
+| PATCH  | `/mesas/{id}/activa?valor=false`      | Retirar o devolver una mesa          |
 | PATCH  | `/mesas/{id}/estado?estado=RESERVADA` | Reservar o liberar una mesa          |
 | GET    | `/productos`, `/productos/{id}`, `/productos/disponibles` | Consultar productos |
+| GET    | `/productos/todos`                    | Productos, incluidos los retirados   |
 | POST   | `/productos`                          | Crear producto                       |
 | PUT    | `/productos/{id}`                     | Actualizar producto                  |
-| DELETE | `/productos/{id}`                     | Eliminar producto                    |
+| PATCH  | `/productos/{id}/disponible?valor=false` | Marcar agotado o disponible       |
+| PATCH  | `/productos/{id}/activo?valor=false`  | Retirar o devolver a la carta        |
+| GET, POST | `/categorias`                      | Consultar y crear categorías         |
+| PUT, DELETE | `/categorias/{id}`               | Renombrar o eliminar una categoría   |
+| PUT    | `/categorias/orden`                   | Ordenar las categorías               |
 | GET    | `/pedidos/activos`, `/pedidos/{id}`   | Consultar pedidos                    |
 | POST   | `/pedidos`                            | Abrir un pedido en una mesa          |
 | POST   | `/pedidos/{id}/detalles`              | Agregar un producto                  |
@@ -107,6 +130,13 @@ docker compose up -d
 | POST   | `/comprobantes`                       | Emitir boleta o factura              |
 | GET    | `/comprobantes/{id}`                  | Consultar comprobante                |
 | POST   | `/comprobantes/{id}/reenviar`         | Volver a marcar como pendiente de envío |
+| GET, POST | `/usuarios`                        | Consultar y crear usuarios           |
+| PUT    | `/usuarios/{id}`, `/usuarios/{id}/password` | Cambiar datos o contraseña     |
+| PATCH  | `/usuarios/{id}/activo?valor=false`   | Desactivar o activar                 |
+| GET, PUT | `/configuracion/restaurante`        | Datos del restaurante                |
+| GET, POST | `/configuracion/igv`               | Consultar y programar tasas de IGV   |
+| DELETE | `/configuracion/igv/{id}`             | Quitar una tasa que aún no rige      |
+| GET    | `/auditoria?pagina=0&tamano=50`       | Consultar la auditoría               |
 | GET    | `/consultas/dni/{dni}`, `/consultas/ruc/{ruc}` | Consultar datos del cliente |
 
 Los errores de negocio responden con un código estable:

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class Pedido {
@@ -38,8 +39,11 @@ public class Pedido {
     }
 
     /** Devuelve false si el pedido no contiene ese detalle. */
-    public boolean quitarDetalle(UUID detalleId) {
-        boolean quitado = detalles.removeIf(detalle -> detalle.getId().equals(detalleId));
+    public Optional<DetallePedido> quitarDetalle(UUID detalleId) {
+        Optional<DetallePedido> quitado = detalles.stream()
+                .filter(detalle -> detalleId.equals(detalle.getId()))
+                .findFirst();
+        quitado.ifPresent(detalles::remove);
         calcularTotal();
         return quitado;
     }

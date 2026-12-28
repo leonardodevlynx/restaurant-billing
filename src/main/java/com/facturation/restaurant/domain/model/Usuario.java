@@ -1,5 +1,6 @@
 package com.facturation.restaurant.domain.model;
 
+import java.util.Locale;
 import java.util.UUID;
 
 public class Usuario {
@@ -20,6 +21,11 @@ public class Usuario {
         this.nombre = nombre;
         this.rol = rol;
         this.activo = activo;
+    }
+
+    /** Los celulares ponen mayúscula inicial: "Ana" y "ana" son el mismo usuario. */
+    public static String normalizarUsername(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
     }
 
     public UUID getId() { return id; }

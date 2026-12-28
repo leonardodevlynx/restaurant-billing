@@ -11,7 +11,8 @@ public interface MesaMapper {
 
     // Request → Domain
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "estado", constant = "DISPONIBLE")
+    @Mapping(target = "estado", ignore = true)
+    @Mapping(target = "activa", ignore = true)
     Mesa toDomain(CrearMesaRequest request);
 
     // Domain → Response

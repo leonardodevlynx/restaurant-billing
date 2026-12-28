@@ -7,14 +7,19 @@ public class Mesa {
     private Integer numero;
     private Integer capacidad;
     private EstadoMesa estado;
+    private String zona;
+    private Boolean activa;   // false = retirada del salón
 
     public Mesa() {}
 
-    public Mesa(UUID id, Integer numero, Integer capacidad, EstadoMesa estado) {
+    public Mesa(UUID id, Integer numero, Integer capacidad, EstadoMesa estado,
+                String zona, Boolean activa) {
         this.id = id;
         this.numero = numero;
         this.capacidad = capacidad;
         this.estado = estado;
+        this.zona = zona;
+        this.activa = activa;
     }
 
     public UUID getId() { return id; }
@@ -25,4 +30,10 @@ public class Mesa {
     public void setCapacidad(Integer capacidad) { this.capacidad = capacidad; }
     public EstadoMesa getEstado() { return estado; }
     public void setEstado(EstadoMesa estado) { this.estado = estado; }
+
+    public String getZona() { return zona; }
+    public void setZona(String zona) { this.zona = zona; }
+
+    public Boolean getActiva() { return activa; }
+    public void setActiva(Boolean activa) { this.activa = activa; }
 }

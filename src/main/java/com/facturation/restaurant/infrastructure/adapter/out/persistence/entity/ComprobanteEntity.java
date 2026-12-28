@@ -39,6 +39,9 @@ public class ComprobanteEntity {
     @Column(name = "valor_venta", nullable = false)
     private BigDecimal valorVenta;
 
+    @Column(name = "igv_porcentaje", nullable = false)
+    private BigDecimal igvPorcentaje;
+
     @Column(name = "igv", nullable = false)
     private BigDecimal igv;
 
@@ -74,6 +77,9 @@ public class ComprobanteEntity {
     public void setDniCliente(String dniCliente) { this.dniCliente = dniCliente; }
     public BigDecimal getValorVenta() { return valorVenta; }
     public void setValorVenta(BigDecimal valorVenta) { this.valorVenta = valorVenta; }
+    public BigDecimal getIgvPorcentaje() { return igvPorcentaje; }
+    public void setIgvPorcentaje(BigDecimal igvPorcentaje) { this.igvPorcentaje = igvPorcentaje; }
+
     public BigDecimal getIgv() { return igv; }
     public void setIgv(BigDecimal igv) { this.igv = igv; }
     public BigDecimal getTotal() { return total; }

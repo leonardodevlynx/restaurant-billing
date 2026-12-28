@@ -7,7 +7,9 @@ import com.facturation.restaurant.infrastructure.adapter.out.persistence.reposit
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -20,6 +22,18 @@ public class UsuarioPersistenceAdapter implements UsuarioRepositoryPort {
     public Usuario guardar(Usuario usuario) {
         return usuarioPersistenceMapper.toDomain(
                 usuarioJpaRepository.save(usuarioPersistenceMapper.toEntity(usuario)));
+    }
+
+    @Override
+    public Optional<Usuario> buscarPorId(UUID id) {
+        return usuarioJpaRepository.findById(id).map(usuarioPersistenceMapper::toDomain);
+    }
+
+    @Override
+    public List<Usuario> buscarTodos() {
+        return usuarioJpaRepository.findAllByOrderByNombre().stream()
+                .map(usuarioPersistenceMapper::toDomain)
+                .toList();
     }
 
     @Override

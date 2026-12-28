@@ -53,11 +53,6 @@ logging:
     com.facturation.restaurant: DEBUG
     org.hibernate.SQL: DEBUG
 
-# ── Configuración del restaurante (Fase 2+) ────────────
-restaurante:
-  igv-porcentaje: 18
-  moneda: PEN
-
 # ── Seguridad (JWT) ────────────────────────────────────
 seguridad:
   jwt:

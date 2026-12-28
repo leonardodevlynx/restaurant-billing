@@ -9,7 +9,5 @@ public interface ProductoRepositoryPort {
     Producto guardar(Producto producto);
     Optional<Producto> buscarPorId(UUID id);
     List<Producto> buscarTodos();
-    List<Producto> buscarDisponibles();
-    void eliminarPorId(UUID id);
-    boolean existePorNombre(String nombre);
+    Optional<Producto> buscarPorNombre(String nombre);
 }

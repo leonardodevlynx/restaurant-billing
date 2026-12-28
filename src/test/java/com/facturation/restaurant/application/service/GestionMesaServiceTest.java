@@ -3,6 +3,7 @@ package com.facturation.restaurant.application.service;
 import com.facturation.restaurant.domain.exception.DomainException;
 import com.facturation.restaurant.domain.model.EstadoMesa;
 import com.facturation.restaurant.domain.model.Mesa;
+import com.facturation.restaurant.domain.port.out.AuditoriaPort;
 import com.facturation.restaurant.domain.port.out.MesaRepositoryPort;
 import com.facturation.restaurant.domain.port.out.PedidoRepositoryPort;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,6 +34,8 @@ class GestionMesaServiceTest {
     private MesaRepositoryPort mesaRepository;
     @Mock
     private PedidoRepositoryPort pedidoRepository;
+    @Mock
+    private AuditoriaPort auditoria;
     @InjectMocks
     private GestionMesaService service;
 
@@ -64,13 +68,54 @@ class GestionMesaServiceTest {
     void deberia_rechazar_la_mesa_cuando_el_numero_ya_existe() {
         when(mesaRepository.existePorNumero(5)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.crearMesa(new Mesa(null, 5, 4, null)))
+        assertThatThrownBy(() -> service.crearMesa(new Mesa(null, 5, 4, null, "Salón", null)))
                 .isInstanceOf(DomainException.class)
                 .extracting("codigo").isEqualTo("MESA_DUPLICADA");
     }
 
+    @Test
+    void deberia_rechazar_la_edicion_cuando_el_nuevo_numero_es_de_otra_mesa() {
+        givenMesa(EstadoMesa.DISPONIBLE);
+        when(mesaRepository.existePorNumero(8)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.actualizarMesa(MESA_ID, new Mesa(null, 8, 4, null, "Terraza", null)))
+                .extracting("codigo").isEqualTo("MESA_DUPLICADA");
+    }
+
+    @Test
+    void deberia_cambiar_zona_y_capacidad_sin_tocar_el_estado_cuando_conserva_su_numero() {
+        Mesa mesa = givenMesa(EstadoMesa.OCUPADA);
+        when(mesaRepository.guardar(mesa)).thenReturn(mesa);
+
+        Mesa editada = service.actualizarMesa(MESA_ID, new Mesa(null, 5, 6, null, " Terraza ", null));
+
+        assertThat(editada.getZona()).isEqualTo("Terraza");
+        assertThat(editada.getCapacidad()).isEqualTo(6);
+        assertThat(editada.getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OCUPADA", "RESERVADA"})
+    void deberia_impedir_retirar_la_mesa_cuando_esta_en_uso(EstadoMesa estado) {
+        givenMesa(estado);
+
+        assertThatThrownBy(() -> service.cambiarActiva(MESA_ID, false))
+                .extracting("codigo").isEqualTo("MESA_EN_USO");
+        verify(mesaRepository, never()).guardar(any());
+    }
+
+    @Test
+    void deberia_ocultar_del_salon_las_mesas_retiradas() {
+        Mesa enUso = new Mesa(MESA_ID, 5, 4, EstadoMesa.DISPONIBLE, "Salón", true);
+        Mesa retirada = new Mesa(UUID.randomUUID(), 6, 4, EstadoMesa.DISPONIBLE, "Salón", false);
+        when(mesaRepository.buscarTodas()).thenReturn(List.of(enUso, retirada));
+
+        assertThat(service.listarMesas()).containsExactly(enUso);
+        assertThat(service.listarTodas()).containsExactly(enUso, retirada);
+    }
+
     private Mesa givenMesa(EstadoMesa estado) {
-        Mesa mesa = new Mesa(MESA_ID, 5, 4, estado);
+        Mesa mesa = new Mesa(MESA_ID, 5, 4, estado, "Salón", true);
         when(mesaRepository.buscarPorId(MESA_ID)).thenReturn(Optional.of(mesa));
         return mesa;
     }

@@ -7,8 +7,7 @@ import java.util.UUID;
 
 public class Comprobante {
 
-    private static final BigDecimal IGV_FACTOR = new BigDecimal("1.18");
-    private static final BigDecimal IGV_TASA = new BigDecimal("0.18");
+    private static final BigDecimal CIEN = new BigDecimal("100");
 
     private UUID id;
     private Pedido pedido;
@@ -19,6 +18,7 @@ public class Comprobante {
     private String razonSocialCliente;
     private String dniCliente;
     private BigDecimal valorVenta;   // sin IGV
+    private BigDecimal igvPorcentaje;
     private BigDecimal igv;
     private BigDecimal total;        // con IGV
     private EstadoComprobante estado;
@@ -27,11 +27,12 @@ public class Comprobante {
 
     public Comprobante() {}
 
-    // Regla de negocio: calcula IGV a partir del total
-    public void calcularMontos(BigDecimal totalConIgv) {
+    // Regla de negocio: el total ya incluye IGV, así que se desglosa con la tasa vigente
+    public void calcularMontos(BigDecimal totalConIgv, BigDecimal porcentaje) {
+        BigDecimal factor = BigDecimal.ONE.add(porcentaje.divide(CIEN));
+        this.igvPorcentaje = porcentaje;
         this.total = totalConIgv.setScale(2, RoundingMode.HALF_UP);
-        this.valorVenta = totalConIgv
-                .divide(IGV_FACTOR, 2, RoundingMode.HALF_UP);
+        this.valorVenta = totalConIgv.divide(factor, 2, RoundingMode.HALF_UP);
         this.igv = this.total.subtract(this.valorVenta);
     }
 
@@ -53,6 +54,9 @@ public class Comprobante {
     public void setDniCliente(String dniCliente) { this.dniCliente = dniCliente; }
     public BigDecimal getValorVenta() { return valorVenta; }
     public void setValorVenta(BigDecimal valorVenta) { this.valorVenta = valorVenta; }
+    public BigDecimal getIgvPorcentaje() { return igvPorcentaje; }
+    public void setIgvPorcentaje(BigDecimal igvPorcentaje) { this.igvPorcentaje = igvPorcentaje; }
+
     public BigDecimal getIgv() { return igv; }
     public void setIgv(BigDecimal igv) { this.igv = igv; }
     public BigDecimal getTotal() { return total; }

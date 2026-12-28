@@ -13,6 +13,7 @@ public class ComprobanteResponse {
     private String razonSocialCliente;
     private String dniCliente;
     private BigDecimal valorVenta;
+    private BigDecimal igvPorcentaje;
     private BigDecimal igv;
     private BigDecimal total;
     private String estado;
@@ -34,6 +35,8 @@ public class ComprobanteResponse {
     public void setDniCliente(String dniCliente) { this.dniCliente = dniCliente; }
     public BigDecimal getValorVenta() { return valorVenta; }
     public void setValorVenta(BigDecimal valorVenta) { this.valorVenta = valorVenta; }
+    public BigDecimal getIgvPorcentaje() { return igvPorcentaje; }
+    public void setIgvPorcentaje(BigDecimal igvPorcentaje) { this.igvPorcentaje = igvPorcentaje; }
     public BigDecimal getIgv() { return igv; }
     public void setIgv(BigDecimal igv) { this.igv = igv; }
     public BigDecimal getTotal() { return total; }

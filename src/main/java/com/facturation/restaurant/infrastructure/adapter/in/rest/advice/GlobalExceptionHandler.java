@@ -4,6 +4,7 @@ import com.facturation.restaurant.application.dto.response.ErrorResponse;
 import com.facturation.restaurant.domain.exception.ConsultaLimiteExcedidoException;
 import com.facturation.restaurant.domain.exception.ConsultaNoDisponibleException;
 import com.facturation.restaurant.domain.exception.CredencialesInvalidasException;
+import com.facturation.restaurant.domain.exception.DemasiadosIntentosException;
 import com.facturation.restaurant.domain.exception.DomainException;
 import com.facturation.restaurant.domain.exception.PedidoNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -14,8 +15,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashMap;
@@ -49,6 +52,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<ErrorResponse> handleDemasiadosIntentos(DemasiadosIntentosException ex) {
+        ErrorResponse error = new ErrorResponse(ex.getCodigo(), ex.getMessage(), HttpStatus.TOO_MANY_REQUESTS.value());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(error);
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleNoAutenticado(AuthenticationException ex) {
         ErrorResponse error = new ErrorResponse("NO_AUTENTICADO",
@@ -78,8 +87,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errores);
     }
 
-    // JSON mal formado, enum inexistente o UUID inválido en la ruta: error del cliente, no del servidor
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    // JSON mal formado, enum inexistente, UUID inválido o parámetro ausente: error del cliente, no del servidor
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class, HandlerMethodValidationException.class})
     public ResponseEntity<ErrorResponse> handleSolicitudInvalida(Exception ex) {
         ErrorResponse error = new ErrorResponse("SOLICITUD_INVALIDA",
                 "La solicitud tiene un formato inválido", HttpStatus.BAD_REQUEST.value());

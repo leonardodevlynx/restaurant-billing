@@ -34,25 +34,14 @@ public class ProductoPersistenceAdapter implements ProductoRepositoryPort {
 
     @Override
     public List<Producto> buscarTodos() {
-        return productoJpaRepository.findAll().stream()
+        return productoJpaRepository.findAllByOrderByCategoriaOrdenAscNombreAsc().stream()
                 .map(productoPersistenceMapper::toDomain)
                 .toList();
     }
 
     @Override
-    public List<Producto> buscarDisponibles() {
-        return productoJpaRepository.findByDisponibleTrue().stream()
-                .map(productoPersistenceMapper::toDomain)
-                .toList();
-    }
-
-    @Override
-    public void eliminarPorId(UUID id) {
-        productoJpaRepository.deleteById(id);
-    }
-
-    @Override
-    public boolean existePorNombre(String nombre) {
-        return productoJpaRepository.existsByNombre(nombre);
+    public Optional<Producto> buscarPorNombre(String nombre) {
+        return productoJpaRepository.findByNombreIgnoreCase(nombre)
+                .map(productoPersistenceMapper::toDomain);
     }
 }

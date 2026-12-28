@@ -35,7 +35,7 @@ public class MesaPersistenceAdapter implements MesaRepositoryPort {
 
     @Override
     public List<Mesa> buscarTodas() {
-        return mesaJpaRepository.findAll().stream()
+        return mesaJpaRepository.findAllByOrderByNumero().stream()
                 .map(mesaPersistenceMapper::toDomain)
                 .toList();
     }
@@ -45,11 +45,6 @@ public class MesaPersistenceAdapter implements MesaRepositoryPort {
         return mesaJpaRepository.findByEstado(estado.name()).stream()
                 .map(mesaPersistenceMapper::toDomain)
                 .toList();
-    }
-
-    @Override
-    public void eliminarPorId(UUID id) {
-        mesaJpaRepository.deleteById(id);
     }
 
     @Override

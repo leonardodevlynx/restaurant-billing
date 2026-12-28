@@ -2,6 +2,10 @@
 # usa el perfil prod, que no los crea y exige JWT_SECRET.
 seguridad:
   usuarios-iniciales:
+    - username: admin
+      password: admin-demo
+      nombre: Administrador de prueba
+      rol: ADMIN
     - username: mozo
       password: mozo-demo
       nombre: Mozo de prueba

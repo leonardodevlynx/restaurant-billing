@@ -4,6 +4,7 @@ import com.facturation.restaurant.domain.exception.DomainException;
 import com.facturation.restaurant.domain.exception.TransicionEstadoInvalidaException;
 import com.facturation.restaurant.domain.model.*;
 import com.facturation.restaurant.domain.port.in.GestionPedidoUseCase;
+import com.facturation.restaurant.domain.port.out.AuditoriaPort;
 import com.facturation.restaurant.domain.port.out.MesaRepositoryPort;
 import com.facturation.restaurant.domain.port.out.PedidoRepositoryPort;
 import com.facturation.restaurant.domain.port.out.ProductoRepositoryPort;
@@ -22,13 +23,16 @@ public class GestionPedidoService implements GestionPedidoUseCase {
     private final PedidoRepositoryPort pedidoRepository;
     private final MesaRepositoryPort mesaRepository;
     private final ProductoRepositoryPort productoRepository;
+    private final AuditoriaPort auditoria;
 
     public GestionPedidoService(PedidoRepositoryPort pedidoRepository,
                                 MesaRepositoryPort mesaRepository,
-                                ProductoRepositoryPort productoRepository) {
+                                ProductoRepositoryPort productoRepository,
+                                AuditoriaPort auditoria) {
         this.pedidoRepository = pedidoRepository;
         this.mesaRepository = mesaRepository;
         this.productoRepository = productoRepository;
+        this.auditoria = auditoria;
     }
 
     @Override
@@ -37,6 +41,10 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                 .orElseThrow(() -> new DomainException("MESA_NOT_FOUND",
                         "No se encontró la mesa con ID: " + mesaId));
 
+        if (!mesa.getActiva()) {
+            throw new DomainException("MESA_RETIRADA",
+                    "La mesa " + mesa.getNumero() + " está retirada del salón");
+        }
         if (mesa.getEstado() == EstadoMesa.OCUPADA) {
             throw new DomainException("MESA_OCUPADA",
                     "La mesa " + mesa.getNumero() + " ya está ocupada");
@@ -84,7 +92,7 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                 .orElseThrow(() -> new DomainException("PRODUCTO_NOT_FOUND",
                         "No se encontró el producto con ID: " + productoId));
 
-        if (!producto.getDisponible()) {
+        if (!producto.sePuedePedir()) {
             throw new DomainException("PRODUCTO_NO_DISPONIBLE",
                     "El producto " + producto.getNombre() + " no está disponible");
         }
@@ -108,10 +116,11 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                     "Solo se pueden quitar productos de pedidos en estado PENDIENTE");
         }
 
-        if (!pedido.quitarDetalle(detalleId)) {
-            throw new DomainException("DETALLE_NOT_FOUND",
-                    "El pedido no contiene el detalle con ID: " + detalleId);
-        }
+        DetallePedido quitado = pedido.quitarDetalle(detalleId)
+                .orElseThrow(() -> new DomainException("DETALLE_NOT_FOUND",
+                        "El pedido no contiene el detalle con ID: " + detalleId));
+        auditoria.registrar(AccionAuditoria.PEDIDO_PRODUCTO_QUITADO, "Mesa %d: %d x %s".formatted(
+                pedido.getMesa().getNumero(), quitado.getCantidad(), quitado.getProducto().getNombre()));
 
         return pedidoRepository.guardar(pedido);
     }
@@ -152,6 +161,8 @@ public class GestionPedidoService implements GestionPedidoUseCase {
 
         pedido.setEstado(EstadoPedido.CANCELADO);
         pedidoRepository.guardar(pedido);
+        auditoria.registrar(AccionAuditoria.PEDIDO_CANCELADO,
+                "Mesa " + mesa.getNumero() + ", total S/ " + pedido.getTotal());
     }
 
     private static String normalizar(String observacion) {

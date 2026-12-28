@@ -43,12 +43,33 @@ public class MesaController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/todas")
+    public ResponseEntity<List<MesaResponse>> listarTodas() {
+        List<MesaResponse> response = gestionMesaUseCase.listarTodas().stream()
+                .map(mesaMapper::toResponse)
+                .toList();
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/disponibles")
     public ResponseEntity<List<MesaResponse>> listarMesasDisponibles() {
         List<MesaResponse> response = gestionMesaUseCase.listarMesasDisponibles().stream()
                 .map(mesaMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<MesaResponse> actualizarMesa(
+            @PathVariable UUID id,
+            @Valid @RequestBody CrearMesaRequest request) {
+        Mesa actualizada = gestionMesaUseCase.actualizarMesa(id, mesaMapper.toDomain(request));
+        return ResponseEntity.ok(mesaMapper.toResponse(actualizada));
+    }
+
+    @PatchMapping("/{id}/activa")
+    public ResponseEntity<MesaResponse> cambiarActiva(@PathVariable UUID id, @RequestParam boolean valor) {
+        return ResponseEntity.ok(mesaMapper.toResponse(gestionMesaUseCase.cambiarActiva(id, valor)));
     }
 
     @PatchMapping("/{id}/estado")

@@ -20,6 +20,12 @@ public class MesaEntity {
     @Column(name = "estado", nullable = false)
     private String estado;
 
+    @Column(name = "zona", nullable = false)
+    private String zona;
+
+    @Column(name = "activa", nullable = false)
+    private Boolean activa;
+
     public MesaEntity() {}
 
     public java.util.UUID getId() { return id; }
@@ -30,4 +36,10 @@ public class MesaEntity {
     public void setCapacidad(Integer capacidad) { this.capacidad = capacidad; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+
+    public String getZona() { return zona; }
+    public void setZona(String zona) { this.zona = zona; }
+
+    public Boolean getActiva() { return activa; }
+    public void setActiva(Boolean activa) { this.activa = activa; }
 }

@@ -22,11 +22,15 @@ public class ProductoEntity {
     @Column(name = "precio", nullable = false)
     private BigDecimal precio;
 
-    @Column(name = "categoria", nullable = false)
-    private String categoria;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "categoria_id", nullable = false)
+    private CategoriaEntity categoria;
 
     @Column(name = "disponible", nullable = false)
     private Boolean disponible;
+
+    @Column(name = "activo", nullable = false)
+    private Boolean activo;
 
     public ProductoEntity() {}
 
@@ -38,8 +42,11 @@ public class ProductoEntity {
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public BigDecimal getPrecio() { return precio; }
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
-    public String getCategoria() { return categoria; }
-    public void setCategoria(String categoria) { this.categoria = categoria; }
+    public CategoriaEntity getCategoria() { return categoria; }
+    public void setCategoria(CategoriaEntity categoria) { this.categoria = categoria; }
     public Boolean getDisponible() { return disponible; }
     public void setDisponible(Boolean disponible) { this.disponible = disponible; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
 }

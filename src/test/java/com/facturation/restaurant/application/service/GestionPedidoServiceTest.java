@@ -2,12 +2,15 @@ package com.facturation.restaurant.application.service;
 
 import com.facturation.restaurant.domain.exception.DomainException;
 import com.facturation.restaurant.domain.exception.PedidoNotFoundException;
+import com.facturation.restaurant.domain.model.AccionAuditoria;
+import com.facturation.restaurant.domain.model.Categoria;
 import com.facturation.restaurant.domain.model.DetallePedido;
 import com.facturation.restaurant.domain.model.EstadoMesa;
 import com.facturation.restaurant.domain.model.EstadoPedido;
 import com.facturation.restaurant.domain.model.Mesa;
 import com.facturation.restaurant.domain.model.Pedido;
 import com.facturation.restaurant.domain.model.Producto;
+import com.facturation.restaurant.domain.port.out.AuditoriaPort;
 import com.facturation.restaurant.domain.port.out.MesaRepositoryPort;
 import com.facturation.restaurant.domain.port.out.PedidoRepositoryPort;
 import com.facturation.restaurant.domain.port.out.ProductoRepositoryPort;
@@ -47,6 +50,8 @@ class GestionPedidoServiceTest {
     private MesaRepositoryPort mesaRepository;
     @Mock
     private ProductoRepositoryPort productoRepository;
+    @Mock
+    private AuditoriaPort auditoria;
     @InjectMocks
     private GestionPedidoService service;
 
@@ -100,6 +105,25 @@ class GestionPedidoServiceTest {
 
         assertThat(actualizado.getDetalles()).hasSize(1);
         assertThat(actualizado.getTotal()).isEqualByComparingTo("76.50");
+    }
+
+    @Test
+    void deberia_rechazar_pedido_cuando_la_mesa_esta_retirada() {
+        Mesa retirada = mesa(EstadoMesa.DISPONIBLE);
+        retirada.setActiva(false);
+        when(mesaRepository.buscarPorId(MESA_ID)).thenReturn(Optional.of(retirada));
+
+        assertCodigo("MESA_RETIRADA", () -> service.crearPedido(MESA_ID, null));
+    }
+
+    @Test
+    void deberia_rechazar_producto_cuando_esta_retirado_de_la_carta() {
+        Producto retirado = producto(true);
+        retirado.setActivo(false);
+        givenPedido(EstadoPedido.PENDIENTE);
+        when(productoRepository.buscarPorId(PRODUCTO_ID)).thenReturn(Optional.of(retirado));
+
+        assertCodigo("PRODUCTO_NO_DISPONIBLE", () -> service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, null));
     }
 
     @Test
@@ -161,6 +185,7 @@ class GestionPedidoServiceTest {
 
         assertThat(actualizado.getDetalles()).hasSize(1);
         assertThat(actualizado.getTotal()).isEqualByComparingTo("1");
+        verify(auditoria).registrar(AccionAuditoria.PEDIDO_PRODUCTO_QUITADO, "Mesa 5: 1 x Ceviche");
     }
 
     @Test
@@ -249,11 +274,12 @@ class GestionPedidoServiceTest {
     }
 
     private static Mesa mesa(EstadoMesa estado) {
-        return new Mesa(MESA_ID, 5, 4, estado);
+        return new Mesa(MESA_ID, 5, 4, estado, "Salón", true);
     }
 
     private static Producto producto(boolean disponible) {
-        return new Producto(PRODUCTO_ID, "Ceviche", null, new BigDecimal("25.50"), "Entradas", disponible);
+        return new Producto(PRODUCTO_ID, "Ceviche", null, new BigDecimal("25.50"), new Categoria(null, "Entradas", 1),
+                disponible, true);
     }
 
     private static void assertCodigo(String codigo, ThrowingCallable accion) {

@@ -43,6 +43,14 @@ public class ProductoController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/todos")
+    public ResponseEntity<List<ProductoResponse>> listarTodos() {
+        List<ProductoResponse> response = gestionProductoUseCase.listarTodos().stream()
+                .map(productoMapper::toResponse)
+                .toList();
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/disponibles")
     public ResponseEntity<List<ProductoResponse>> listarProductosDisponibles() {
         List<ProductoResponse> response = gestionProductoUseCase.listarProductosDisponibles().stream()
@@ -60,9 +68,13 @@ public class ProductoController {
         return ResponseEntity.ok(productoMapper.toResponse(actualizado));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarProducto(@PathVariable UUID id) {
-        gestionProductoUseCase.eliminarProducto(id);
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{id}/disponible")
+    public ResponseEntity<ProductoResponse> cambiarDisponible(@PathVariable UUID id, @RequestParam boolean valor) {
+        return ResponseEntity.ok(productoMapper.toResponse(gestionProductoUseCase.cambiarDisponible(id, valor)));
+    }
+
+    @PatchMapping("/{id}/activo")
+    public ResponseEntity<ProductoResponse> cambiarActivo(@PathVariable UUID id, @RequestParam boolean valor) {
+        return ResponseEntity.ok(productoMapper.toResponse(gestionProductoUseCase.cambiarActivo(id, valor)));
     }
 }

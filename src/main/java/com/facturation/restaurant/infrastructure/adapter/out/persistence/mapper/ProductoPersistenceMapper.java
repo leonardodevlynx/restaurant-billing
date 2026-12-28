@@ -4,7 +4,7 @@ import com.facturation.restaurant.domain.model.Producto;
 import com.facturation.restaurant.infrastructure.adapter.out.persistence.entity.ProductoEntity;
 import org.mapstruct.Mapper;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = CategoriaPersistenceMapper.class)
 public interface ProductoPersistenceMapper {
 
     Producto toDomain(ProductoEntity entity);

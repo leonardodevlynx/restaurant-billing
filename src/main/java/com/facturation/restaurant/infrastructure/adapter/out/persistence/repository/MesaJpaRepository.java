@@ -9,6 +9,7 @@ import java.util.UUID;
 
 @Repository
 public interface MesaJpaRepository extends JpaRepository<MesaEntity, UUID> {
+    List<MesaEntity> findAllByOrderByNumero();
     List<MesaEntity> findByEstado(String estado);
     boolean existsByNumero(Integer numero);
 }

@@ -10,6 +10,7 @@ public interface SesionMapper {
 
     @Mapping(target = "token", source = "token.valor")
     @Mapping(target = "expiraEn", source = "token.expiraEn")
+    @Mapping(target = "username", source = "usuario.username")
     @Mapping(target = "nombre", source = "usuario.nombre")
     @Mapping(target = "rol", source = "usuario.rol")
     SesionResponse toResponse(Sesion sesion);

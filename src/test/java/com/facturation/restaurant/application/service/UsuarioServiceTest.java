@@ -1,16 +1,20 @@
 package com.facturation.restaurant.application.service;
 
 import com.facturation.restaurant.domain.exception.CredencialesInvalidasException;
+import com.facturation.restaurant.domain.exception.DemasiadosIntentosException;
 import com.facturation.restaurant.domain.model.Rol;
 import com.facturation.restaurant.domain.model.Sesion;
 import com.facturation.restaurant.domain.model.TokenAcceso;
 import com.facturation.restaurant.domain.model.Usuario;
 import com.facturation.restaurant.domain.port.out.CodificadorPasswordPort;
+import com.facturation.restaurant.domain.port.out.ControlIntentosLoginPort;
 import com.facturation.restaurant.domain.port.out.GeneradorTokenPort;
 import com.facturation.restaurant.domain.port.out.UsuarioRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,13 +41,15 @@ class UsuarioServiceTest {
     private CodificadorPasswordPort codificadorPassword;
     @Mock
     private GeneradorTokenPort generadorToken;
+    @Mock
+    private ControlIntentosLoginPort controlIntentos;
 
     private UsuarioService service;
 
     @BeforeEach
     void crearServicio() {
         when(codificadorPassword.codificar(anyString())).thenReturn("hash-ficticio");
-        service = new UsuarioService(usuarioRepository, codificadorPassword, generadorToken);
+        service = new UsuarioService(usuarioRepository, codificadorPassword, generadorToken, controlIntentos);
     }
 
     @Test
@@ -54,7 +60,8 @@ class UsuarioServiceTest {
         when(codificadorPassword.coincide("clave", "hash")).thenReturn(true);
         when(generadorToken.generar(usuario)).thenReturn(token);
 
-        assertThat(service.autenticar("ana", "clave")).isEqualTo(new Sesion(token, usuario));
+        assertThat(service.autenticar(" Ana ", "clave")).isEqualTo(new Sesion(token, usuario));
+        verify(controlIntentos).reiniciar("ana");
     }
 
     @Test
@@ -64,6 +71,7 @@ class UsuarioServiceTest {
 
         assertThatThrownBy(() -> service.autenticar("ana", "mala"))
                 .isInstanceOf(CredencialesInvalidasException.class);
+        verify(controlIntentos).registrarFallo("ana");
         verifyNoInteractions(generadorToken);
     }
 
@@ -84,6 +92,7 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> service.autenticar("nadie", "clave"))
                 .isInstanceOf(CredencialesInvalidasException.class);
         verify(codificadorPassword).coincide("clave", "hash-ficticio");
+        verify(controlIntentos).registrarFallo("nadie");
     }
 
     @Test
@@ -106,6 +115,23 @@ class UsuarioServiceTest {
 
         assertThat(service.registrarSiNoExiste("ana", "otra", "Ana", Rol.CAJERO)).isFalse();
         verify(usuarioRepository, never()).guardar(any());
+    }
+
+    @Test
+    void deberia_rechazar_sin_comprobar_la_password_cuando_el_usuario_esta_bloqueado() {
+        when(controlIntentos.estaBloqueado("ana")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.autenticar("ana", "clave"))
+                .isInstanceOf(DemasiadosIntentosException.class);
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,MOZO,true", "true,CAJERO,false", "false,MOZO,false"})
+    void deberia_validar_la_sesion_segun_el_estado_y_rol_actuales(boolean activo, String rol, boolean vigente) {
+        when(usuarioRepository.buscarPorUsername("ana")).thenReturn(Optional.of(usuario(activo)));
+
+        assertThat(service.sesionVigente("ana", rol)).isEqualTo(vigente);
     }
 
     private static Usuario usuario(boolean activo) {

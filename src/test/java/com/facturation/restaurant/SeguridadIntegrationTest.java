@@ -52,6 +52,7 @@ class SeguridadIntegrationTest {
         login("mozo", "mozo-demo")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("MOZO"))
+                .andExpect(jsonPath("$.username").value("mozo"))
                 .andExpect(jsonPath("$.nombre").value("Mozo de prueba"))
                 .andExpect(jsonPath("$.expiraEn").exists())
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
@@ -81,8 +82,17 @@ class SeguridadIntegrationTest {
             "MOZO,   POST,   /comprobantes",
             "MOZO,   GET,    /consultas/ruc/20123456789",
             "MOZO,   POST,   /productos",
-            "MOZO,   DELETE, /productos/" + ID,
+            "MOZO,   PATCH,  /productos/" + ID + "/disponible?valor=false",
             "MOZO,   POST,   /mesas",
+            "MOZO,   GET,    /mesas/todas",
+            "MOZO,   GET,    /usuarios",
+            "CAJERO, POST,   /productos",
+            "CAJERO, POST,   /mesas",
+            "CAJERO, POST,   /categorias",
+            "CAJERO, GET,    /productos/todos",
+            "CAJERO, POST,   /usuarios",
+            "CAJERO, GET,    /auditoria",
+            "CAJERO, POST,   /configuracion/igv",
             "CAJERO, POST,   /pedidos",
             "CAJERO, POST,   /pedidos/" + ID + "/detalles",
             "CAJERO, PATCH,  /pedidos/" + ID + "/avanzar-estado",
@@ -109,8 +119,16 @@ class SeguridadIntegrationTest {
             "CAJERO, GET,    /pedidos/activos",
             "CAJERO, POST,   /comprobantes",
             "CAJERO, GET,    /consultas/ruc/123",
-            "CAJERO, POST,   /productos",
-            "CAJERO, POST,   /mesas"
+            "CAJERO, GET,    /categorias",
+            "ADMIN,  POST,   /productos",
+            "ADMIN,  POST,   /mesas",
+            "ADMIN,  GET,    /mesas/todas",
+            "ADMIN,  GET,    /productos/todos",
+            "ADMIN,  GET,    /usuarios",
+            "ADMIN,  GET,    /auditoria",
+            "ADMIN,  GET,    /configuracion/igv",
+            "ADMIN,  POST,   /pedidos",
+            "ADMIN,  POST,   /comprobantes"
     })
     void deberia_llegar_al_controlador_cuando_el_rol_tiene_permiso(String rol, String metodo, String ruta)
             throws Exception {

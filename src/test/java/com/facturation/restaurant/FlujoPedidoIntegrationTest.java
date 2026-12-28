@@ -1,6 +1,7 @@
 package com.facturation.restaurant;
 
 import com.facturation.restaurant.domain.exception.DomainException;
+import com.facturation.restaurant.domain.model.Categoria;
 import com.facturation.restaurant.domain.model.Comprobante;
 import com.facturation.restaurant.domain.model.EstadoComprobante;
 import com.facturation.restaurant.domain.model.EstadoMesa;
@@ -10,6 +11,7 @@ import com.facturation.restaurant.domain.model.Pedido;
 import com.facturation.restaurant.domain.model.Producto;
 import com.facturation.restaurant.domain.model.TipoComprobante;
 import com.facturation.restaurant.domain.port.in.EmitirComprobanteUseCase;
+import com.facturation.restaurant.domain.port.in.GestionCategoriaUseCase;
 import com.facturation.restaurant.domain.port.in.GestionMesaUseCase;
 import com.facturation.restaurant.domain.port.in.GestionPedidoUseCase;
 import com.facturation.restaurant.domain.port.in.GestionProductoUseCase;
@@ -31,12 +33,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import(TestcontainersConfiguration.class)
 class FlujoPedidoIntegrationTest {
 
-    private static final AtomicInteger NUMERO_MESA = new AtomicInteger();
+    private static final AtomicInteger NUMERO_MESA = new AtomicInteger(100);
 
     @Autowired
     private GestionMesaUseCase mesas;
     @Autowired
     private GestionProductoUseCase productos;
+    @Autowired
+    private GestionCategoriaUseCase categorias;
     @Autowired
     private GestionPedidoUseCase pedidos;
     @Autowired
@@ -48,9 +52,10 @@ class FlujoPedidoIntegrationTest {
     @BeforeEach
     void prepararDatos() {
         mesaId = mesas.crearMesa(
-                new Mesa(null, NUMERO_MESA.incrementAndGet(), 4, EstadoMesa.DISPONIBLE)).getId();
+                new Mesa(null, NUMERO_MESA.incrementAndGet(), 4, null, "Salón", null)).getId();
+        Categoria categoria = categorias.crearCategoria("Fondos " + mesaId);
         productoId = productos.crearProducto(new Producto(
-                null, "Lomo saltado " + mesaId, null, new BigDecimal("59.00"), "Fondos", true)).getId();
+                null, "Lomo saltado " + mesaId, null, new BigDecimal("59.00"), categoria, null, null)).getId();
     }
 
     @Test
@@ -63,6 +68,7 @@ class FlujoPedidoIntegrationTest {
         assertThat(boleta.getId()).isNotNull();
         assertThat(boleta.getSerie()).isEqualTo("B001");
         assertThat(boleta.getTotal()).isEqualByComparingTo("118.00");
+        assertThat(boleta.getIgvPorcentaje()).isEqualByComparingTo("18");
         assertThat(boleta.getIgv()).isEqualByComparingTo("18.00");
         assertThat(boleta.getEstado()).isEqualTo(EstadoComprobante.PENDIENTE_ENVIO);
         assertThat(pedidos.obtenerPedidoPorId(pedido.getId()).getEstado()).isEqualTo(EstadoPedido.FACTURADO);

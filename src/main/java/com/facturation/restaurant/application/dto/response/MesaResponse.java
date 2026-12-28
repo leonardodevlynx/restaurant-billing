@@ -7,6 +7,8 @@ public class MesaResponse {
     private Integer numero;
     private Integer capacidad;
     private String estado;
+    private String zona;
+    private Boolean activa;
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -16,4 +18,10 @@ public class MesaResponse {
     public void setCapacidad(Integer capacidad) { this.capacidad = capacidad; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+
+    public String getZona() { return zona; }
+    public void setZona(String zona) { this.zona = zona; }
+
+    public Boolean getActiva() { return activa; }
+    public void setActiva(Boolean activa) { this.activa = activa; }
 }

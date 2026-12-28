@@ -4,6 +4,7 @@ import com.facturation.restaurant.application.mapper.DatosClienteMapperImpl;
 import com.facturation.restaurant.domain.exception.ConsultaLimiteExcedidoException;
 import com.facturation.restaurant.domain.exception.ConsultaNoDisponibleException;
 import com.facturation.restaurant.domain.model.DatosCliente;
+import com.facturation.restaurant.domain.port.in.AutenticarUsuarioUseCase;
 import com.facturation.restaurant.domain.port.in.ConsultarDocumentoUseCase;
 import com.facturation.restaurant.infrastructure.config.JwtConfig;
 import com.facturation.restaurant.infrastructure.config.SecurityConfig;
@@ -31,6 +32,8 @@ class ConsultaDocumentoControllerTest {
     private MockMvc mockMvc;
     @MockitoBean
     private ConsultarDocumentoUseCase consultarDocumentoUseCase;
+    @MockitoBean
+    private AutenticarUsuarioUseCase autenticarUsuarioUseCase;
 
     @Test
     void deberia_responder_200_cuando_el_documento_existe() throws Exception {

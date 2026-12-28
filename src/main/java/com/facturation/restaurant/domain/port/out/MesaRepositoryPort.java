@@ -11,6 +11,5 @@ public interface MesaRepositoryPort {
     Optional<Mesa> buscarPorId(UUID id);
     List<Mesa> buscarTodas();
     List<Mesa> buscarPorEstado(EstadoMesa estado);
-    void eliminarPorId(UUID id);
     boolean existePorNumero(Integer numero);
 }

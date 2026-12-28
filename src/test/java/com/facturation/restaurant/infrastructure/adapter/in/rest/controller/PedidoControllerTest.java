@@ -7,6 +7,7 @@ import com.facturation.restaurant.domain.model.EstadoMesa;
 import com.facturation.restaurant.domain.model.EstadoPedido;
 import com.facturation.restaurant.domain.model.Mesa;
 import com.facturation.restaurant.domain.model.Pedido;
+import com.facturation.restaurant.domain.port.in.AutenticarUsuarioUseCase;
 import com.facturation.restaurant.domain.port.in.GestionPedidoUseCase;
 import com.facturation.restaurant.infrastructure.config.JwtConfig;
 import com.facturation.restaurant.infrastructure.config.SecurityConfig;
@@ -43,10 +44,12 @@ class PedidoControllerTest {
     private MockMvc mockMvc;
     @MockitoBean
     private GestionPedidoUseCase gestionPedidoUseCase;
+    @MockitoBean
+    private AutenticarUsuarioUseCase autenticarUsuarioUseCase;
 
     @Test
     void deberia_responder_201_cuando_se_crea_el_pedido() throws Exception {
-        Mesa mesa = new Mesa(MESA_ID, 7, 4, EstadoMesa.OCUPADA);
+        Mesa mesa = new Mesa(MESA_ID, 7, 4, EstadoMesa.OCUPADA, "Salón", true);
         when(gestionPedidoUseCase.crearPedido(MESA_ID, null))
                 .thenReturn(new Pedido(PEDIDO_ID, mesa, EstadoPedido.PENDIENTE, LocalDateTime.now()));
 
@@ -94,7 +97,7 @@ class PedidoControllerTest {
     @Test
     void deberia_responder_el_pedido_actualizado_cuando_se_quita_un_detalle() throws Exception {
         UUID detalleId = UUID.randomUUID();
-        Mesa mesa = new Mesa(MESA_ID, 7, 4, EstadoMesa.OCUPADA);
+        Mesa mesa = new Mesa(MESA_ID, 7, 4, EstadoMesa.OCUPADA, "Salón", true);
         when(gestionPedidoUseCase.quitarDetalle(PEDIDO_ID, detalleId))
                 .thenReturn(new Pedido(PEDIDO_ID, mesa, EstadoPedido.PENDIENTE, LocalDateTime.now()));
 

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 public class LoginRequest {
 
     @NotBlank(message = "El usuario es obligatorio")
+    @Size(max = 50, message = "El usuario no puede superar 50 caracteres")
     private String username;
 
     @NotBlank(message = "La contraseña es obligatoria")

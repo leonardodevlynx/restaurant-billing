@@ -11,6 +11,7 @@ import java.util.UUID;
 @Repository
 public interface PedidoJpaRepository extends JpaRepository<PedidoEntity, UUID> {
     List<PedidoEntity> findByEstado(String estado);
+    boolean existsByMesaIdAndEstadoNot(UUID mesaId, String estado);
 
     @Query("SELECT p FROM PedidoEntity p WHERE p.estado NOT IN ('FACTURADO')")
     List<PedidoEntity> findAllActivos();

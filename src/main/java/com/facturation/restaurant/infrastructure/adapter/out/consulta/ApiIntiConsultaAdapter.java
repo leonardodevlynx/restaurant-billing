@@ -1,6 +1,7 @@
 package com.facturation.restaurant.infrastructure.adapter.out.consulta;
 
-import com.facturation.restaurant.domain.exception.DomainException;
+import com.facturation.restaurant.domain.exception.ConsultaLimiteExcedidoException;
+import com.facturation.restaurant.domain.exception.ConsultaNoDisponibleException;
 import com.facturation.restaurant.domain.model.DatosCliente;
 import com.facturation.restaurant.domain.port.out.ConsultaDocumentoPort;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -55,13 +56,12 @@ public class ApiIntiConsultaAdapter implements ConsultaDocumentoPort {
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
-            throw new DomainException("CONSULTA_TOKEN_INVALIDO",
+            throw new ConsultaNoDisponibleException("CONSULTA_TOKEN_INVALIDO",
                     "El token del servicio de consulta es inválido o no está configurado (APIINTI_TOKEN)");
         } catch (HttpClientErrorException.TooManyRequests e) {
-            throw new DomainException("CONSULTA_LIMITE_EXCEDIDO",
-                    "Se agotó el límite mensual de consultas. Ingresa los datos manualmente");
+            throw new ConsultaLimiteExcedidoException();
         } catch (RestClientException e) {
-            throw new DomainException("CONSULTA_NO_DISPONIBLE",
+            throw new ConsultaNoDisponibleException("CONSULTA_NO_DISPONIBLE",
                     "El servicio de consulta no está disponible. Ingresa los datos manualmente");
         }
     }

@@ -32,6 +32,11 @@ public class PedidoPersistenceAdapter implements PedidoRepositoryPort {
     }
 
     @Override
+    public boolean existeActivoPorMesa(UUID mesaId) {
+        return pedidoJpaRepository.existsByMesaIdAndEstadoNot(mesaId, EstadoPedido.FACTURADO.name());
+    }
+
+    @Override
     public Optional<Pedido> buscarPorId(UUID id) {
         return pedidoJpaRepository.findById(id)
                 .map(pedidoPersistenceMapper::toDomain);

@@ -41,6 +41,11 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                     "La mesa " + mesa.getNumero() + " ya está ocupada");
         }
 
+        if (pedidoRepository.existeActivoPorMesa(mesaId)) {
+            throw new DomainException("MESA_CON_PEDIDO_ACTIVO",
+                    "La mesa " + mesa.getNumero() + " ya tiene un pedido en curso");
+        }
+
         Pedido pedido = new Pedido(
                 null, mesa,
                 EstadoPedido.PENDIENTE, LocalDateTime.now()

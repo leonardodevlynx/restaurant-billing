@@ -8,6 +8,7 @@ import com.facturation.restaurant.domain.port.out.PedidoRepositoryPort;
 import com.facturation.restaurant.domain.port.out.MesaRepositoryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,6 +34,8 @@ public class EmitirComprobanteService implements EmitirComprobanteUseCase {
     public Comprobante emitirComprobante(UUID pedidoId, TipoComprobante tipo,
                                          String rucCliente, String razonSocial,
                                          String dniCliente) {
+        validarDatosCliente(tipo, rucCliente, razonSocial, dniCliente);
+
         Pedido pedido = pedidoRepository.buscarPorId(pedidoId)
                 .orElseThrow(() -> new DomainException("PEDIDO_NOT_FOUND",
                         "No se encontró el pedido con ID: " + pedidoId));
@@ -46,11 +49,6 @@ public class EmitirComprobanteService implements EmitirComprobanteUseCase {
                     "No se puede facturar un pedido con total S/ 0");
         }
 
-        if (tipo == TipoComprobante.FACTURA && rucCliente == null) {
-            throw new DomainException("RUC_REQUERIDO",
-                    "La factura requiere el RUC del cliente");
-        }
-
         // Serie según tipo de comprobante
         String serie = tipo == TipoComprobante.FACTURA ? "F001" : "B001";
         Integer ultimoNumero = comprobanteRepository.obtenerUltimoNumero(serie);
@@ -61,9 +59,13 @@ public class EmitirComprobanteService implements EmitirComprobanteUseCase {
         comprobante.setTipo(tipo);
         comprobante.setSerie(serie);
         comprobante.setNumero(nuevoNumero);
-        comprobante.setRucCliente(rucCliente);
+        // Solo se guarda el documento que corresponde al tipo de comprobante
+        if (tipo == TipoComprobante.FACTURA) {
+            comprobante.setRucCliente(rucCliente);
+        } else if (StringUtils.hasText(dniCliente)) {
+            comprobante.setDniCliente(dniCliente);
+        }
         comprobante.setRazonSocialCliente(razonSocial);
-        comprobante.setDniCliente(dniCliente);
         comprobante.calcularMontos(pedido.getTotal());
         comprobante.setEstado(EstadoComprobante.PENDIENTE_ENVIO);
         comprobante.setFechaEmision(LocalDateTime.now());
@@ -95,5 +97,36 @@ public class EmitirComprobanteService implements EmitirComprobanteUseCase {
         }
         comprobante.setEstado(EstadoComprobante.PENDIENTE_ENVIO);
         return comprobanteRepository.guardar(comprobante);
+    }
+
+    private void validarDatosCliente(TipoComprobante tipo, String rucCliente,
+                                     String razonSocial, String dniCliente) {
+        if (tipo == null) {
+            throw new DomainException("TIPO_REQUERIDO",
+                    "El tipo de comprobante es obligatorio");
+        }
+        switch (tipo) {
+            case FACTURA -> validarDatosFactura(rucCliente, razonSocial);
+            case BOLETA -> validarDatosBoleta(dniCliente);
+            default -> throw new DomainException("TIPO_NO_SOPORTADO",
+                    "Solo se pueden emitir comprobantes de tipo FACTURA o BOLETA");
+        }
+    }
+
+    private void validarDatosFactura(String rucCliente, String razonSocial) {
+        if (!DocumentoIdentidad.esRucValido(rucCliente)) {
+            throw new DomainException("RUC_INVALIDO", "El RUC debe tener 11 dígitos");
+        }
+        if (!StringUtils.hasText(razonSocial)) {
+            throw new DomainException("RAZON_SOCIAL_REQUERIDA",
+                    "La factura requiere la razón social del cliente");
+        }
+    }
+
+    private void validarDatosBoleta(String dniCliente) {
+        // El DNI es opcional en una boleta; si se envía, debe ser válido
+        if (StringUtils.hasText(dniCliente) && !DocumentoIdentidad.esDniValido(dniCliente)) {
+            throw new DomainException("DNI_INVALIDO", "El DNI debe tener 8 dígitos");
+        }
     }
 }

@@ -1,0 +1,13 @@
+# Sin valor por defecto a propósito: si falta JWT_SECRET, la aplicación no arranca.
+seguridad:
+  jwt:
+    secreto: ${JWT_SECRET}
+
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.facturation.restaurant: INFO
+    org.hibernate.SQL: INFO

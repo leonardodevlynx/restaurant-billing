@@ -1,0 +1,113 @@
+package com.facturation.restaurant;
+
+import com.facturation.restaurant.domain.exception.DomainException;
+import com.facturation.restaurant.domain.model.Comprobante;
+import com.facturation.restaurant.domain.model.EstadoComprobante;
+import com.facturation.restaurant.domain.model.EstadoMesa;
+import com.facturation.restaurant.domain.model.EstadoPedido;
+import com.facturation.restaurant.domain.model.Mesa;
+import com.facturation.restaurant.domain.model.Pedido;
+import com.facturation.restaurant.domain.model.Producto;
+import com.facturation.restaurant.domain.model.TipoComprobante;
+import com.facturation.restaurant.domain.port.in.EmitirComprobanteUseCase;
+import com.facturation.restaurant.domain.port.in.GestionMesaUseCase;
+import com.facturation.restaurant.domain.port.in.GestionPedidoUseCase;
+import com.facturation.restaurant.domain.port.in.GestionProductoUseCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Recorre los flujos de mozo y caja contra un PostgreSQL real, incluidas las migraciones de Flyway. */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class FlujoPedidoIntegrationTest {
+
+    private static final AtomicInteger NUMERO_MESA = new AtomicInteger();
+
+    @Autowired
+    private GestionMesaUseCase mesas;
+    @Autowired
+    private GestionProductoUseCase productos;
+    @Autowired
+    private GestionPedidoUseCase pedidos;
+    @Autowired
+    private EmitirComprobanteUseCase comprobantes;
+
+    private UUID mesaId;
+    private UUID productoId;
+
+    @BeforeEach
+    void prepararDatos() {
+        mesaId = mesas.crearMesa(
+                new Mesa(null, NUMERO_MESA.incrementAndGet(), 4, EstadoMesa.DISPONIBLE)).getId();
+        productoId = productos.crearProducto(new Producto(
+                null, "Lomo saltado " + mesaId, null, new BigDecimal("59.00"), "Fondos", true)).getId();
+    }
+
+    @Test
+    void deberia_facturar_y_liberar_la_mesa_cuando_el_pedido_completa_su_flujo() {
+        Pedido pedido = pedidoPorPagar();
+
+        Comprobante boleta = comprobantes.emitirComprobante(
+                pedido.getId(), TipoComprobante.BOLETA, null, null, null);
+
+        assertThat(boleta.getId()).isNotNull();
+        assertThat(boleta.getSerie()).isEqualTo("B001");
+        assertThat(boleta.getTotal()).isEqualByComparingTo("118.00");
+        assertThat(boleta.getIgv()).isEqualByComparingTo("18.00");
+        assertThat(boleta.getEstado()).isEqualTo(EstadoComprobante.PENDIENTE_ENVIO);
+        assertThat(pedidos.obtenerPedidoPorId(pedido.getId()).getEstado()).isEqualTo(EstadoPedido.FACTURADO);
+        assertThat(mesas.obtenerMesaPorId(mesaId).getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
+    }
+
+    @Test
+    void deberia_numerar_correlativamente_cuando_se_emiten_varias_facturas() {
+        Comprobante primera = emitirFactura(pedidoPorPagar());
+        Comprobante segunda = emitirFactura(pedidoPorPagar());
+
+        assertThat(segunda.getSerie()).isEqualTo(primera.getSerie());
+        assertThat(segunda.getNumero()).isEqualTo(primera.getNumero() + 1);
+    }
+
+    @Test
+    void deberia_rechazar_otro_pedido_cuando_la_mesa_se_libero_a_mano_con_uno_activo() {
+        pedidos.crearPedido(mesaId, null);
+        mesas.actualizarEstadoMesa(mesaId, EstadoMesa.DISPONIBLE.name());
+
+        assertThatThrownBy(() -> pedidos.crearPedido(mesaId, null))
+                .isInstanceOf(DomainException.class)
+                .extracting("codigo").isEqualTo("MESA_CON_PEDIDO_ACTIVO");
+    }
+
+    @Test
+    void deberia_permitir_un_nuevo_pedido_cuando_el_anterior_se_cancela() {
+        Pedido cancelado = pedidos.crearPedido(mesaId, null);
+        pedidos.cancelarPedido(cancelado.getId());
+
+        Pedido nuevo = pedidos.crearPedido(mesaId, null);
+
+        assertThat(nuevo.getId()).isNotNull().isNotEqualTo(cancelado.getId());
+    }
+
+    private Pedido pedidoPorPagar() {
+        Pedido pedido = pedidos.crearPedido(mesaId, null);
+        pedidos.agregarDetalle(pedido.getId(), productoId, 2, null);
+        pedidos.avanzarEstado(pedido.getId());
+        pedidos.avanzarEstado(pedido.getId());
+        return pedidos.avanzarEstado(pedido.getId());
+    }
+
+    private Comprobante emitirFactura(Pedido pedido) {
+        return comprobantes.emitirComprobante(
+                pedido.getId(), TipoComprobante.FACTURA, "20123456789", "ACME S.A.C.", null);
+    }
+}

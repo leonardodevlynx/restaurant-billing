@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @Transactional
@@ -74,9 +75,9 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                                  Integer cantidad, String observacion) {
         Pedido pedido = obtenerPedidoPorId(pedidoId);
 
-        if (pedido.getEstado() != EstadoPedido.PENDIENTE) {
+        if (!pedido.getEstado().permiteAgregarProductos()) {
             throw new DomainException("PEDIDO_NO_EDITABLE",
-                    "Solo se pueden agregar productos a pedidos en estado PENDIENTE");
+                    "No se pueden agregar productos a un pedido en estado " + pedido.getEstado());
         }
 
         Producto producto = productoRepository.buscarPorId(productoId)
@@ -88,13 +89,29 @@ public class GestionPedidoService implements GestionPedidoUseCase {
                     "El producto " + producto.getNombre() + " no está disponible");
         }
 
-        DetallePedido detalle = new DetallePedido(
-                null, producto,
-                cantidad, producto.getPrecio(), observacion
-        );
+        pedido.agregarProducto(producto, cantidad, normalizar(observacion));
 
-        pedido.getDetalles().add(detalle);
-        pedido.calcularTotal();
+        // Lo recién pedido aún no se sirvió: el pedido vuelve a cocina
+        if (pedido.getEstado() == EstadoPedido.ENTREGADO) {
+            pedido.setEstado(EstadoPedido.PREPARANDO);
+        }
+
+        return pedidoRepository.guardar(pedido);
+    }
+
+    @Override
+    public Pedido quitarDetalle(UUID pedidoId, UUID detalleId) {
+        Pedido pedido = obtenerPedidoPorId(pedidoId);
+
+        if (pedido.getEstado() != EstadoPedido.PENDIENTE) {
+            throw new DomainException("PEDIDO_NO_EDITABLE",
+                    "Solo se pueden quitar productos de pedidos en estado PENDIENTE");
+        }
+
+        if (!pedido.quitarDetalle(detalleId)) {
+            throw new DomainException("DETALLE_NOT_FOUND",
+                    "El pedido no contiene el detalle con ID: " + detalleId);
+        }
 
         return pedidoRepository.guardar(pedido);
     }
@@ -113,8 +130,7 @@ public class GestionPedidoService implements GestionPedidoUseCase {
             case PENDIENTE   -> EstadoPedido.PREPARANDO;
             case PREPARANDO  -> EstadoPedido.ENTREGADO;
             case ENTREGADO   -> EstadoPedido.POR_PAGAR;
-            default -> throw new TransicionEstadoInvalidaException(
-                    estadoActual, EstadoPedido.FACTURADO);
+            default -> throw new TransicionEstadoInvalidaException(estadoActual);
         };
 
         pedido.setEstado(siguienteEstado);
@@ -134,6 +150,11 @@ public class GestionPedidoService implements GestionPedidoUseCase {
         mesa.setEstado(EstadoMesa.DISPONIBLE);
         mesaRepository.guardar(mesa);
 
-        pedidoRepository.eliminarPorId(pedidoId);
+        pedido.setEstado(EstadoPedido.CANCELADO);
+        pedidoRepository.guardar(pedido);
+    }
+
+    private static String normalizar(String observacion) {
+        return StringUtils.hasText(observacion) ? observacion.trim() : null;
     }
 }

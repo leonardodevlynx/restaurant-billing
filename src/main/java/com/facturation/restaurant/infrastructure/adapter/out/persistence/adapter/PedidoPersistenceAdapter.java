@@ -17,6 +17,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PedidoPersistenceAdapter implements PedidoRepositoryPort {
 
+    private static final List<String> ESTADOS_CERRADOS = EstadoPedido.CERRADOS.stream()
+            .map(EstadoPedido::name)
+            .toList();
+
     private final PedidoJpaRepository pedidoJpaRepository;
     private final PedidoPersistenceMapper pedidoPersistenceMapper;
 
@@ -33,7 +37,7 @@ public class PedidoPersistenceAdapter implements PedidoRepositoryPort {
 
     @Override
     public boolean existeActivoPorMesa(UUID mesaId) {
-        return pedidoJpaRepository.existsByMesaIdAndEstadoNot(mesaId, EstadoPedido.FACTURADO.name());
+        return pedidoJpaRepository.existsByMesaIdAndEstadoNotIn(mesaId, ESTADOS_CERRADOS);
     }
 
     @Override
@@ -51,13 +55,8 @@ public class PedidoPersistenceAdapter implements PedidoRepositoryPort {
 
     @Override
     public List<Pedido> buscarActivos() {
-        return pedidoJpaRepository.findAllActivos().stream()
+        return pedidoJpaRepository.findByEstadoNotIn(ESTADOS_CERRADOS).stream()
                 .map(pedidoPersistenceMapper::toDomain)
                 .toList();
-    }
-
-    @Override
-    public void eliminarPorId(UUID id) {
-        pedidoJpaRepository.deleteById(id);
     }
 }

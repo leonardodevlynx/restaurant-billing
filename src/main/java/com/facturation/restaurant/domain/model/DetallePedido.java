@@ -1,6 +1,7 @@
 package com.facturation.restaurant.domain.model;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 public class DetallePedido {
@@ -20,6 +21,22 @@ public class DetallePedido {
         this.cantidad = cantidad;
         this.precioUnitario = precioUnitario;
         this.observacion = observacion;
+        calcularSubtotal();
+    }
+
+    /** Solo se agrupan líneas idénticas: mismo producto, mismo precio y misma observación. */
+    public boolean esMismaLinea(Producto otroProducto, String otraObservacion) {
+        return producto.getId().equals(otroProducto.getId())
+                && precioUnitario.compareTo(otroProducto.getPrecio()) == 0
+                && Objects.equals(observacion, otraObservacion);
+    }
+
+    public void aumentarCantidad(Integer adicional) {
+        this.cantidad += adicional;
+        calcularSubtotal();
+    }
+
+    private void calcularSubtotal() {
         this.subtotal = precioUnitario.multiply(BigDecimal.valueOf(cantidad));
     }
 

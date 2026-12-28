@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public class PedidoResponse {
     private UUID id;
+    private UUID mesaId;
     private Integer numeroMesa;
     private List<DetallePedidoResponse> detalles;
     private String estado;
@@ -16,6 +17,9 @@ public class PedidoResponse {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+    public UUID getMesaId() { return mesaId; }
+    public void setMesaId(UUID mesaId) { this.mesaId = mesaId; }
+
     public Integer getNumeroMesa() { return numeroMesa; }
     public void setNumeroMesa(Integer numeroMesa) { this.numeroMesa = numeroMesa; }
     public List<DetallePedidoResponse> getDetalles() { return detalles; }

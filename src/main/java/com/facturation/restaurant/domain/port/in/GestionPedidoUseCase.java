@@ -9,6 +9,7 @@ public interface GestionPedidoUseCase {
     Pedido obtenerPedidoPorId(UUID id);
     List<Pedido> listarPedidosActivos();
     Pedido agregarDetalle(UUID pedidoId, UUID productoId, Integer cantidad, String observacion);
+    Pedido quitarDetalle(UUID pedidoId, UUID detalleId);
     Pedido avanzarEstado(UUID pedidoId);
     void cancelarPedido(UUID pedidoId);
 }

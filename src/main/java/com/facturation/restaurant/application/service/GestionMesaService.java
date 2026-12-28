@@ -1,29 +1,28 @@
 package com.facturation.restaurant.application.service;
 
-import com.facturation.restaurant.application.dto.request.CrearMesaRequest;
-import com.facturation.restaurant.application.dto.response.MesaResponse;
-import com.facturation.restaurant.application.mapper.MesaMapper;
 import com.facturation.restaurant.domain.exception.DomainException;
-import com.facturation.restaurant.domain.exception.PedidoNotFoundException;
 import com.facturation.restaurant.domain.model.EstadoMesa;
 import com.facturation.restaurant.domain.model.Mesa;
 import com.facturation.restaurant.domain.port.in.GestionMesaUseCase;
 import com.facturation.restaurant.domain.port.out.MesaRepositoryPort;
+import com.facturation.restaurant.domain.port.out.PedidoRepositoryPort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional
 public class GestionMesaService implements GestionMesaUseCase {
 
     private final MesaRepositoryPort mesaRepository;
-    private final MesaMapper mesaMapper;
+    private final PedidoRepositoryPort pedidoRepository;
 
     public GestionMesaService(MesaRepositoryPort mesaRepository,
-                              MesaMapper mesaMapper) {
+                              PedidoRepositoryPort pedidoRepository) {
         this.mesaRepository = mesaRepository;
-        this.mesaMapper = mesaMapper;
+        this.pedidoRepository = pedidoRepository;
     }
 
     @Override
@@ -56,12 +55,28 @@ public class GestionMesaService implements GestionMesaUseCase {
     @Override
     public Mesa actualizarEstadoMesa(UUID id, String nuevoEstado) {
         Mesa mesa = obtenerMesaPorId(id);
+        EstadoMesa estado = parsearEstado(nuevoEstado);
+
+        // OCUPADA depende del pedido: marcarla a mano dejaría la mesa ocupada sin cuenta que cerrar
+        if (estado == EstadoMesa.OCUPADA) {
+            throw new DomainException("ESTADO_NO_PERMITIDO",
+                    "La mesa pasa a OCUPADA al crear un pedido, no manualmente");
+        }
+        if (pedidoRepository.existeActivoPorMesa(id)) {
+            throw new DomainException("MESA_CON_PEDIDO_ACTIVO",
+                    "La mesa " + mesa.getNumero() + " tiene un pedido en curso");
+        }
+
+        mesa.setEstado(estado);
+        return mesaRepository.guardar(mesa);
+    }
+
+    private static EstadoMesa parsearEstado(String estado) {
         try {
-            mesa.setEstado(EstadoMesa.valueOf(nuevoEstado));
+            return EstadoMesa.valueOf(estado);
         } catch (IllegalArgumentException e) {
             throw new DomainException("ESTADO_INVALIDO",
-                    "Estado de mesa inválido: " + nuevoEstado);
+                    "Estado de mesa inválido: " + estado);
         }
-        return mesaRepository.guardar(mesa);
     }
 }

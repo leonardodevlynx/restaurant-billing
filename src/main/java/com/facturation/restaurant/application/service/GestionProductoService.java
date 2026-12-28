@@ -5,11 +5,13 @@ import com.facturation.restaurant.domain.model.Producto;
 import com.facturation.restaurant.domain.port.in.GestionProductoUseCase;
 import com.facturation.restaurant.domain.port.out.ProductoRepositoryPort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional
 public class GestionProductoService implements GestionProductoUseCase {
 
     private final ProductoRepositoryPort productoRepository;

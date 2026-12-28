@@ -25,6 +25,25 @@ public class Pedido {
         this.total = BigDecimal.ZERO;
     }
 
+    /** Agrega el producto; si ya existe una línea idéntica, suma la cantidad en ella. */
+    public void agregarProducto(Producto producto, Integer cantidad, String observacion) {
+        detalles.stream()
+                .filter(detalle -> detalle.esMismaLinea(producto, observacion))
+                .findFirst()
+                .ifPresentOrElse(
+                        detalle -> detalle.aumentarCantidad(cantidad),
+                        () -> detalles.add(new DetallePedido(
+                                null, producto, cantidad, producto.getPrecio(), observacion)));
+        calcularTotal();
+    }
+
+    /** Devuelve false si el pedido no contiene ese detalle. */
+    public boolean quitarDetalle(UUID detalleId) {
+        boolean quitado = detalles.removeIf(detalle -> detalle.getId().equals(detalleId));
+        calcularTotal();
+        return quitado;
+    }
+
     // Regla de negocio: calcula el total sumando subtotales
     public void calcularTotal() {
         this.total = detalles.stream()

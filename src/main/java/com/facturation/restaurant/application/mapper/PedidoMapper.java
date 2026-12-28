@@ -11,6 +11,7 @@ import org.mapstruct.Mapping;
 public interface PedidoMapper {
 
     // Domain → Response
+    @Mapping(target = "mesaId", source = "mesa.id")
     @Mapping(target = "numeroMesa", source = "mesa.numero")
     @Mapping(target = "estado", expression = "java(pedido.getEstado().name())")
     PedidoResponse toResponse(Pedido pedido);

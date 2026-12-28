@@ -34,7 +34,11 @@ infrastructure  Controllers, manejo de errores, persistencia y clientes HTTP
 
 - Una mesa tiene como máximo un pedido activo; se ocupa al crearlo y se libera al cancelar o facturar.
 - Flujo del pedido: `PENDIENTE → PREPARANDO → ENTREGADO → POR_PAGAR → FACTURADO`.
-- Solo se agregan productos o se cancela en `PENDIENTE`, y un pedido vacío no puede avanzar.
+- Se agregan productos hasta pedir la cuenta; si el pedido ya se entregó, vuelve a `PREPARANDO`.
+- Repetir un producto con la misma observación y precio suma la cantidad en la misma línea.
+- Solo en `PENDIENTE` se quitan productos o se cancela. Un pedido vacío no puede avanzar.
+- Cancelar conserva el pedido como `CANCELADO`, no lo borra.
+- El estado de una mesa con pedido activo no se puede cambiar a mano.
 - `FACTURADO` solo se alcanza al emitir un comprobante.
 - La factura exige RUC y razón social; en la boleta el DNI es opcional.
 
@@ -69,7 +73,7 @@ docker compose up -d
 | ------ | ------------------------------------- | ------------------------------------ |
 | GET    | `/mesas`, `/mesas/{id}`, `/mesas/disponibles` | Consultar mesas              |
 | POST   | `/mesas`                              | Crear mesa                           |
-| PATCH  | `/mesas/{id}/estado?estado=RESERVADA` | Cambiar el estado de una mesa        |
+| PATCH  | `/mesas/{id}/estado?estado=RESERVADA` | Reservar o liberar una mesa          |
 | GET    | `/productos`, `/productos/{id}`, `/productos/disponibles` | Consultar productos |
 | POST   | `/productos`                          | Crear producto                       |
 | PUT    | `/productos/{id}`                     | Actualizar producto                  |
@@ -77,6 +81,7 @@ docker compose up -d
 | GET    | `/pedidos/activos`, `/pedidos/{id}`   | Consultar pedidos                    |
 | POST   | `/pedidos`                            | Abrir un pedido en una mesa          |
 | POST   | `/pedidos/{id}/detalles`              | Agregar un producto                  |
+| DELETE | `/pedidos/{id}/detalles/{detalleId}`  | Quitar un producto                   |
 | PATCH  | `/pedidos/{id}/avanzar-estado`        | Pasar al siguiente estado            |
 | PATCH  | `/pedidos/{id}/cancelar`              | Cancelar el pedido                   |
 | POST   | `/comprobantes`                       | Emitir boleta o factura              |

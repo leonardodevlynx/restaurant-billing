@@ -12,5 +12,4 @@ public interface PedidoRepositoryPort {
     Optional<Pedido> buscarPorId(UUID id);
     List<Pedido> buscarPorEstado(EstadoPedido estado);
     List<Pedido> buscarActivos();
-    void eliminarPorId(UUID id);
 }

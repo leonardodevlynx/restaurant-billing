@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -110,8 +111,77 @@ class GestionPedidoServiceTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"PENDIENTE,PENDIENTE", "PREPARANDO,PREPARANDO", "ENTREGADO,PREPARANDO"})
+    void deberia_aceptar_producto_y_volver_a_cocina_si_ya_se_entrego(EstadoPedido actual, EstadoPedido esperado) {
+        givenPedido(actual);
+        when(productoRepository.buscarPorId(PRODUCTO_ID)).thenReturn(Optional.of(producto(true)));
+        when(pedidoRepository.guardar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, null).getEstado()).isEqualTo(esperado);
+    }
+
+    @Test
+    void deberia_sumar_la_cantidad_cuando_se_repite_producto_y_observacion() {
+        givenPedido(EstadoPedido.PENDIENTE);
+        when(productoRepository.buscarPorId(PRODUCTO_ID)).thenReturn(Optional.of(producto(true)));
+        when(pedidoRepository.guardar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, null);
+        service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 2, "  ");
+        Pedido pedido = service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, "Sin ají");
+
+        assertThat(pedido.getDetalles())
+                .extracting(DetallePedido::getCantidad, DetallePedido::getObservacion)
+                .containsExactly(tuple(3, null), tuple(1, "Sin ají"));
+        assertThat(pedido.getTotal()).isEqualByComparingTo("102.00");
+    }
+
+    @Test
+    void deberia_crear_otra_linea_cuando_el_precio_cambio() {
+        Pedido pedido = givenPedido(EstadoPedido.PENDIENTE);
+        pedido.getDetalles().add(new DetallePedido(null, producto(true), 1, BigDecimal.TEN, null));
+        when(productoRepository.buscarPorId(PRODUCTO_ID)).thenReturn(Optional.of(producto(true)));
+        when(pedidoRepository.guardar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Pedido actualizado = service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, null);
+
+        assertThat(actualizado.getDetalles()).hasSize(2);
+        assertThat(actualizado.getTotal()).isEqualByComparingTo("35.50");
+    }
+
+    @Test
+    void deberia_recalcular_el_total_cuando_se_quita_un_detalle() {
+        UUID detalleId = UUID.randomUUID();
+        Pedido pedido = givenPedido(EstadoPedido.PENDIENTE);
+        pedido.getDetalles().add(new DetallePedido(detalleId, producto(true), 1, BigDecimal.TEN, null));
+        pedido.getDetalles().add(new DetallePedido(UUID.randomUUID(), producto(true), 1, BigDecimal.ONE, null));
+        when(pedidoRepository.guardar(pedido)).thenReturn(pedido);
+
+        Pedido actualizado = service.quitarDetalle(PEDIDO_ID, detalleId);
+
+        assertThat(actualizado.getDetalles()).hasSize(1);
+        assertThat(actualizado.getTotal()).isEqualByComparingTo("1");
+    }
+
+    @Test
+    void deberia_rechazar_quitar_cuando_el_detalle_no_es_del_pedido() {
+        givenPedido(EstadoPedido.PENDIENTE);
+
+        assertCodigo("DETALLE_NOT_FOUND", () -> service.quitarDetalle(PEDIDO_ID, UUID.randomUUID()));
+        verify(pedidoRepository, never()).guardar(any());
+    }
+
+    @ParameterizedTest
     @EnumSource(value = EstadoPedido.class, names = "PENDIENTE", mode = EnumSource.Mode.EXCLUDE)
-    void deberia_rechazar_producto_cuando_el_pedido_no_esta_pendiente(EstadoPedido estado) {
+    void deberia_rechazar_quitar_cuando_el_pedido_no_esta_pendiente(EstadoPedido estado) {
+        givenPedido(estado);
+
+        assertCodigo("PEDIDO_NO_EDITABLE", () -> service.quitarDetalle(PEDIDO_ID, UUID.randomUUID()));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoPedido.class, names = {"POR_PAGAR", "FACTURADO", "CANCELADO"})
+    void deberia_rechazar_producto_cuando_la_cuenta_ya_se_pidio_o_cerro(EstadoPedido estado) {
         givenPedido(estado);
 
         assertCodigo("PEDIDO_NO_EDITABLE", () -> service.agregarDetalle(PEDIDO_ID, PRODUCTO_ID, 1, null));
@@ -128,7 +198,7 @@ class GestionPedidoServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = EstadoPedido.class, names = {"POR_PAGAR", "FACTURADO"})
+    @EnumSource(value = EstadoPedido.class, names = {"POR_PAGAR", "FACTURADO", "CANCELADO"})
     void deberia_rechazar_el_avance_cuando_solo_queda_facturar(EstadoPedido estado) {
         givenPedido(estado);
 
@@ -144,14 +214,15 @@ class GestionPedidoServiceTest {
     }
 
     @Test
-    void deberia_eliminar_pedido_y_liberar_mesa_cuando_se_cancela() {
+    void deberia_conservar_pedido_como_cancelado_y_liberar_mesa_cuando_se_cancela() {
         Pedido pedido = givenPedido(EstadoPedido.PENDIENTE);
 
         service.cancelarPedido(PEDIDO_ID);
 
         assertThat(pedido.getMesa().getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
         verify(mesaRepository).guardar(pedido.getMesa());
-        verify(pedidoRepository).eliminarPorId(PEDIDO_ID);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.CANCELADO);
+        verify(pedidoRepository).guardar(pedido);
     }
 
     @ParameterizedTest
@@ -160,7 +231,7 @@ class GestionPedidoServiceTest {
         givenPedido(estado);
 
         assertCodigo("PEDIDO_NO_CANCELABLE", () -> service.cancelarPedido(PEDIDO_ID));
-        verify(pedidoRepository, never()).eliminarPorId(any());
+        verify(pedidoRepository, never()).guardar(any());
     }
 
     @Test

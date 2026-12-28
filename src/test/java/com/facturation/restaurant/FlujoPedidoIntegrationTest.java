@@ -79,13 +79,33 @@ class FlujoPedidoIntegrationTest {
     }
 
     @Test
-    void deberia_rechazar_otro_pedido_cuando_la_mesa_se_libero_a_mano_con_uno_activo() {
+    void deberia_impedir_liberar_la_mesa_a_mano_cuando_tiene_un_pedido_activo() {
         pedidos.crearPedido(mesaId, null);
-        mesas.actualizarEstadoMesa(mesaId, EstadoMesa.DISPONIBLE.name());
 
-        assertThatThrownBy(() -> pedidos.crearPedido(mesaId, null))
+        assertThatThrownBy(() -> mesas.actualizarEstadoMesa(mesaId, EstadoMesa.DISPONIBLE.name()))
                 .isInstanceOf(DomainException.class)
                 .extracting("codigo").isEqualTo("MESA_CON_PEDIDO_ACTIVO");
+    }
+
+    @Test
+    void deberia_persistir_los_cambios_cuando_se_agrupan_y_quitan_productos() {
+        Pedido pedido = pedidos.crearPedido(mesaId, null);
+        pedidos.agregarDetalle(pedido.getId(), productoId, 1, null);
+        pedidos.agregarDetalle(pedido.getId(), productoId, 2, null);
+        pedidos.agregarDetalle(pedido.getId(), productoId, 1, "Sin cebolla");
+
+        Pedido conDosLineas = pedidos.obtenerPedidoPorId(pedido.getId());
+        assertThat(conDosLineas.getDetalles()).hasSize(2);
+        assertThat(conDosLineas.getTotal()).isEqualByComparingTo("236.00");
+
+        UUID agrupado = conDosLineas.getDetalles().stream()
+                .filter(detalle -> detalle.getObservacion() == null)
+                .findFirst().orElseThrow().getId();
+        pedidos.quitarDetalle(pedido.getId(), agrupado);
+
+        Pedido conUnaLinea = pedidos.obtenerPedidoPorId(pedido.getId());
+        assertThat(conUnaLinea.getDetalles()).hasSize(1);
+        assertThat(conUnaLinea.getTotal()).isEqualByComparingTo("59.00");
     }
 
     @Test
@@ -96,6 +116,11 @@ class FlujoPedidoIntegrationTest {
         Pedido nuevo = pedidos.crearPedido(mesaId, null);
 
         assertThat(nuevo.getId()).isNotNull().isNotEqualTo(cancelado.getId());
+        assertThat(pedidos.obtenerPedidoPorId(cancelado.getId()).getEstado()).isEqualTo(EstadoPedido.CANCELADO);
+        assertThat(pedidos.listarPedidosActivos())
+                .extracting(Pedido::getId)
+                .contains(nuevo.getId())
+                .doesNotContain(cancelado.getId());
     }
 
     private Pedido pedidoPorPagar() {

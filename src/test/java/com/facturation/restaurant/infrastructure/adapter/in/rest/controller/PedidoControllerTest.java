@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,6 +50,7 @@ class PedidoControllerTest {
                         .content("{\"mesaId\":\"" + MESA_ID + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(PEDIDO_ID.toString()))
+                .andExpect(jsonPath("$.mesaId").value(MESA_ID.toString()))
                 .andExpect(jsonPath("$.numeroMesa").value(7))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));
     }
@@ -71,6 +73,30 @@ class PedidoControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mesaId").value("El ID de mesa es obligatorio"));
         verifyNoInteractions(gestionPedidoUseCase);
+    }
+
+    @Test
+    void deberia_responder_400_cuando_la_observacion_es_demasiado_larga() throws Exception {
+        String cuerpo = "{\"productoId\":\"%s\",\"cantidad\":1,\"observacion\":\"%s\"}"
+                .formatted(UUID.randomUUID(), "a".repeat(256));
+
+        mockMvc.perform(post("/pedidos/{id}/detalles", PEDIDO_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.observacion").exists());
+        verifyNoInteractions(gestionPedidoUseCase);
+    }
+
+    @Test
+    void deberia_responder_el_pedido_actualizado_cuando_se_quita_un_detalle() throws Exception {
+        UUID detalleId = UUID.randomUUID();
+        Mesa mesa = new Mesa(MESA_ID, 7, 4, EstadoMesa.OCUPADA);
+        when(gestionPedidoUseCase.quitarDetalle(PEDIDO_ID, detalleId))
+                .thenReturn(new Pedido(PEDIDO_ID, mesa, EstadoPedido.PENDIENTE, LocalDateTime.now()));
+
+        mockMvc.perform(delete("/pedidos/{id}/detalles/{detalleId}", PEDIDO_ID, detalleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles").isEmpty());
     }
 
     @Test

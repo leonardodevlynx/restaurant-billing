@@ -52,6 +52,12 @@ public class PedidoController {
         return ResponseEntity.ok(pedidoMapper.toResponse(pedido));
     }
 
+    @DeleteMapping("/{id}/detalles/{detalleId}")
+    public ResponseEntity<PedidoResponse> quitarDetalle(@PathVariable UUID id, @PathVariable UUID detalleId) {
+        Pedido pedido = gestionPedidoUseCase.quitarDetalle(id, detalleId);
+        return ResponseEntity.ok(pedidoMapper.toResponse(pedido));
+    }
+
     @PatchMapping("/{id}/avanzar-estado")
     public ResponseEntity<PedidoResponse> avanzarEstado(@PathVariable UUID id) {
         Pedido pedido = gestionPedidoUseCase.avanzarEstado(id);

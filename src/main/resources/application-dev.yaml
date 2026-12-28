@@ -1,0 +1,12 @@
+# Perfil por defecto en local. Estos usuarios son de demostración: la imagen Docker
+# usa el perfil prod, que no los crea y exige JWT_SECRET.
+seguridad:
+  usuarios-iniciales:
+    - username: mozo
+      password: mozo-demo
+      nombre: Mozo de prueba
+      rol: MOZO
+    - username: cajero
+      password: cajero-demo
+      nombre: Cajero de prueba
+      rol: CAJERO

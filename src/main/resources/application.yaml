@@ -1,6 +1,8 @@
 spring:
   application:
     name: restaurant
+  profiles:
+    default: dev                      # La imagen Docker activa prod
 
   # ── Base de datos ──────────────────────────────────────
   datasource:
@@ -56,7 +58,13 @@ restaurante:
   igv-porcentaje: 18
   moneda: PEN
 
-#api consulta DNI/RUC
+# ── Seguridad (JWT) ────────────────────────────────────
+seguridad:
+  jwt:
+    secreto: ${JWT_SECRET:}           # Mínimo 32 caracteres; vacío = clave temporal (solo dev)
+    duracion: 8h                      # Un turno de trabajo
+
+# ── API de consulta DNI/RUC ────────────────────────────
 consulta-documento:
   base-url: https://app.apiinti.dev/api/v1
   token: ${APIINTI_TOKEN:}

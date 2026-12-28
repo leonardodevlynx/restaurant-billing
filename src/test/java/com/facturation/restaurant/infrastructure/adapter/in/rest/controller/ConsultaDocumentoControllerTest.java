@@ -5,10 +5,13 @@ import com.facturation.restaurant.domain.exception.ConsultaLimiteExcedidoExcepti
 import com.facturation.restaurant.domain.exception.ConsultaNoDisponibleException;
 import com.facturation.restaurant.domain.model.DatosCliente;
 import com.facturation.restaurant.domain.port.in.ConsultarDocumentoUseCase;
+import com.facturation.restaurant.infrastructure.config.JwtConfig;
+import com.facturation.restaurant.infrastructure.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -18,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ConsultaDocumentoController.class)
-@Import(DatosClienteMapperImpl.class)
+@Import({DatosClienteMapperImpl.class, SecurityConfig.class, JwtConfig.class})
+@WithMockUser(roles = "CAJERO")
 class ConsultaDocumentoControllerTest {
 
     private static final String RUC = "20123456789";

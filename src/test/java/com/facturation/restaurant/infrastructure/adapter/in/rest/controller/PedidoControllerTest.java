@@ -8,11 +8,14 @@ import com.facturation.restaurant.domain.model.EstadoPedido;
 import com.facturation.restaurant.domain.model.Mesa;
 import com.facturation.restaurant.domain.model.Pedido;
 import com.facturation.restaurant.domain.port.in.GestionPedidoUseCase;
+import com.facturation.restaurant.infrastructure.config.JwtConfig;
+import com.facturation.restaurant.infrastructure.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PedidoController.class)
-@Import(PedidoMapperImpl.class)
+@Import({PedidoMapperImpl.class, SecurityConfig.class, JwtConfig.class})
+@WithMockUser(roles = "MOZO")
 class PedidoControllerTest {
 
     private static final UUID MESA_ID = UUID.randomUUID();

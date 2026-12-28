@@ -83,7 +83,7 @@ docker compose up -d
 | Variable        | Uso                                                                               |
 | --------------- | --------------------------------------------------------------------------------- |
 | `JWT_SECRET`    | Clave para firmar los tokens, de 32 caracteres o más. Obligatoria en `prod`; en `dev`, si falta, se genera una temporal y las sesiones se pierden al reiniciar. |
-| `SEGURIDAD_USUARIOS_INICIALES_0_USERNAME`, `_PASSWORD`, `_NOMBRE`, `_ROL` | Usuario que se crea al arrancar si no existe. Para más usuarios, `_1_`, `_2_`... |
+| `SEGURIDAD_USUARIOSINICIALES_0_USERNAME`, `_PASSWORD`, `_NOMBRE`, `_ROL` | Usuario que se crea al arrancar si no existe. Para más usuarios, `_1_`, `_2_`... |
 | `APIINTI_TOKEN` | Token de [ApiInti](https://app.apiinti.dev) para consultar DNI y RUC. Es opcional: sin él, esas consultas responden 503 y el resto funciona. |
 
 ## Endpoints
